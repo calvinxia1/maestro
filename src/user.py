@@ -1,21 +1,28 @@
-from datetime import datetime
-import uuid
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
+
+from entity import Entity
+from event import _require_aware
 
 
-@dataclass
-class User:
+@dataclass(eq=False)
+class User(Entity):
     first_name: str
     last_name: str
-    email: str
-    _user_id: uuid.UUID = field(default_factory=uuid.uuid7, init=False)
-    _created_at: datetime = field(default_factory=datetime.now, init=False, repr=False)
+    email: str  # stored lowercase, so the same address can't register twice
+    created_at: datetime = field(
+        default_factory=lambda: datetime.now(timezone.utc), repr=False
+    )
 
-    def __post_init__(self):
-        # Re-run property setters during dataclass initialization so validation is preserved.
-        if not isinstance(self.first_name, str) or not self.first_name.strip():
+    def __post_init__(self) -> None:
+        self.first_name = self.first_name.strip()
+        self.last_name = self.last_name.strip()
+        self.email = self.email.strip().lower()
+
+        if not self.first_name:
             raise ValueError("First name cannot be empty")
-        if not isinstance(self.last_name, str) or not self.last_name.strip():
+        if not self.last_name:
             raise ValueError("Last name cannot be empty")
-        if not isinstance(self.email, str) or not self.email.strip():
+        if not self.email:
             raise ValueError("Email cannot be empty")
+        _require_aware(self.created_at, "created_at")

@@ -19,6 +19,11 @@ class InvalidSale(Exception):
         super().__init__(f"Cannot sell ticket '{label}' in state {state}")
 
 
+class InvalidRefund(Exception):
+    def __init__(self, label: str, state: object):
+        super().__init__(f"Cannot refund ticket '{label}' in state {state}")
+
+
 @dataclass(frozen=True)
 class Available:
     pass
@@ -85,3 +90,11 @@ class Ticket:
                 self.state = Sold(order_id, now)
             case _:
                 raise InvalidSale(self.label, self.state)
+
+    def refund(self, order_id: uuid.UUID) -> None:
+        """Undo a sale, putting the ticket back up for sale."""
+        match self.state:
+            case Sold(order_id=buyer) if buyer == order_id:
+                self.state = Available()
+            case _:
+                raise InvalidRefund(self.label, self.state)
